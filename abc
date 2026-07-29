@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title> Spin Wheel ❤️ </title>
+
+<style>
+body{
+  margin:0;
+  font-family:Arial,Helvetica,sans-serif;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  flex-direction:column;
+  min-height:100vh;
+  background:linear-gradient(135deg,#ff758c,#ff7eb3,#8e44ad);
+  overflow-x:hidden;
+  color:white;
+  text-align: center;
+}
+
+h1{
+  margin-top:20px;
+  margin-bottom:10px;
+  font-size: 2rem;
+}
+
+.wheel-container {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+#wheel{
+  border-radius:50%;
+  box-shadow:0 0 25px rgba(255,255,255,.5);
+  transition:transform 6s cubic-bezier(.17,.67,.15,1);
+  max-width: 90vw;
+  max-height: 90vw;
+}
+
+.pointer{
+  width:0;
+  height:0;
+  border-left:20px solid transparent;
+  border-right:20px solid transparent;
+  border-top:40px solid white;
+  margin-bottom:-10px;
+  z-index:5;
+}
+
+button{
+  margin-top:20px;
+  padding:15px 40px;
+  font-size:20px;
+  border:none;
+  border-radius:40px;
+  background:white;
+  color:#ff4f8b;
+  font-weight:bold;
+  cursor:pointer;
+  transition:.3s;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+}
+
+button:hover{
+  transform:scale(1.08);
+}
+
+#result{
+  margin-top:20px;
+  margin-bottom:20px;
+  font-size:24px;
+  text-align:center;
+  max-width:700px;
+  padding:15px 25px;
+  font-weight:bold;
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(5px);
+  border-radius: 20px;
+  min-height: 35px;
+}
+
+canvas.confetti{
+  position:fixed;
+  left:0;
+  top:0;
+  pointer-events:none;
+}
+</style>
+</head>
+<body>
+
+<h1>❤️ Spin the Wheel ❤️</h1>
+
+<div class="wheel-container">
+  <div class="pointer"></div>
+  <canvas id="wheel" width="600" height="600"></canvas>
+</div>
+
+<button onclick="spin()">SPIN ❤️</button>
+
+<div id="result">Tap SPIN to play! 💖</div>
+
+<canvas class="confetti" id="confetti"></canvas>
+
+<script>
+
+// Tasks with full text for the result popup + short text for rendering on wheel slices
+const tasks=[
+  { full: "Turn on camera for 2 mins while answering next question 🙈", short: "Cam On 🙈" },
+  { full: "Send your oldest camera roll picture right now 📸", short: "Oldest Photo 📸" },
+  { full: "Play a song via call/screenshare that describes me 🎵", short: "Play Our Song 🎵" },
+  { full: "Send me a hot/flirty message right now 💬", short: "Text 💬" },
+  { full: "Blow a kiss to camera (I get to screenshot) 😘", short: "Blow Kiss 😘" },
+  { full: "First place you'll take me when we meet in person? ✈️", short: "First Visit Spot ✈️" },
+  { full: "One non-negotiable item for our future home? 🏡", short: "Future Home 🏡" },
+  { full: "Top priority activity for our next visit? 🗓️", short: "Next Visit Goal 🗓️" },
+  { full: "3 items in your dream tell me? 📦", short: "Care Package 📦" },
+  { full: "The exact text that made you fall for me? 💘", short: "First Spark 💘" },
+  { full: "What do I do that makes you feel closest? 🥰", short: "Feel Closer 🥰" },
+  { full: "How can I comfort you best on a rough day? 🫂", short: "Comfort Me 🫂" },
+  { full: "Tell me 3 things you love about your life", short: "btao 🎧" },
+  { full: "Show me your favorite item in your room right now 🧸", short: "Room Tour Item 🧸" },
+  { full: "Sing 20 seconds of your favorite song 🎤", short: "Sing 20s 🎤" },
+  { full: "Show your cutest smile to the camera 😊", short: "Cutest Smile 😊" },
+  { full: "Tell me one secret you haven't shared yet 🤫", short: "Tell Secret 🤫" },
+  { full: "Describe our dream vacation together 🌍", short: "Dream Trip 🌍" },
+  { full: "Say 'I love you' in another language 🌎", short: "Love in 2nd Lang 🌎" },
+  { full: "Tell me your biggest wish for us ✨", short: "Biggest Wish ✨" },
+  { full: "Do a dramatic movie scene over video call 🎭", short: "Dramatic Scene 🎭" },
+  { full: "Make your best animal sound 🐶", short: "Animal Sound 🐶" },
+  { full: "You can ask any 3 questions", short: "chance😊 " },
+  { full: "Talk like a robot for 1 minute 🤖", short: "Robot Voice 🤖" },
+  { full: "Give me a new nickname right now ❤️", short: "New Nickname ❤️" },
+  { full: "Winner chooses what we do on our next call 🎉", short: "Pick Next Activity 🎉" },
+  { full: "🎯 Your turn! Act like a cute cat until the next spin 🐱", short: "Cat Mode 🐱" },
+{ full: "🎯 Your turn! Speak like a cute baby for 1 minute 👶", short: "Baby Voice 👶" },
+{ full: "🎯 Your turn! Meow 10 times without laughing 😹", short: "Meow 😹" },
+{ full: "🎯 Your turn! Make the cutest puppy face you can for 10 seconds 🐶", short: "Puppy Face 🐶" },
+{ full: "🎯 Your turn! Talk like a cartoon character for the next minute 🎈", short: "Cartoon 🎈" },
+{ full: "🎯 Your turn! Pretend you're a sleepy panda waking up 🐼", short: "Sleepy Panda 🐼" },
+{ full: "🎯 Your turn! Give the other person a cute nickname using an animal 🐰", short: "Animal Nickname 🐰" },
+{ full: "🎯 Your turn! Make the cutest 'aww' face you can without laughing 🥺", short: "Aww Face 🥺" }
+];
+
+const colors=[
+  "#FF5A5F","#F06292","#BA68C8","#64B5F6",
+  "#4DB6AC","#81C784","#FFD54F","#FF8A65"
+];
+
+const canvas=document.getElementById("wheel");
+const ctx=canvas.getContext("2d");
+
+const size=canvas.width;
+const radius=size/2;
+
+const arc=(2*Math.PI)/tasks.length;
+
+function drawWheel(){
+  ctx.clearRect(0, 0, size, size);
+
+  for(let i=0;i<tasks.length;i++){
+    // Draw Slice Arc
+    ctx.beginPath();
+    ctx.fillStyle=colors[i%colors.length];
+    ctx.moveTo(radius,radius);
+    ctx.arc(radius,radius,radius,i*arc,(i+1)*arc);
+    ctx.fill();
+
+    // Draw Slice Text
+    ctx.save();
+    ctx.translate(radius,radius);
+    ctx.rotate(i*arc+arc/2);
+
+    ctx.fillStyle="white";
+    ctx.font="bold 11px Arial";
+    ctx.textAlign="right";
+
+    // Draws short text along the wheel slice
+    ctx.fillText(tasks[i].short, radius - 15, 4);
+
+    ctx.restore();
+  }
+}
+
+drawWheel();
+
+let rotation=0;
+let spinning=false;
+
+function spin(){
+  if(spinning) return;
+
+  spinning=true;
+
+  const extraDegrees = (Math.floor(Math.random() * 360)) + (360 * 5);
+  rotation += extraDegrees;
+
+  canvas.style.transform=`rotate(${rotation}deg)`;
+
+  setTimeout(()=>{
+    const normalizedRotation = rotation % 360;
+    const pointerAngle = (360 - normalizedRotation + 270) % 360;
+    
+    const sliceAngle = 360 / tasks.length;
+    const index = Math.floor(pointerAngle / sliceAngle);
+
+    document.getElementById("result").innerHTML = "💖 " + tasks[index].full;
+
+    confetti();
+    spinning=false;
+  },6000);
+}
+
+function confetti(){
+  const c=document.getElementById("confetti");
+  const x=c.getContext("2d");
+
+  c.width=window.innerWidth;
+  c.height=window.innerHeight;
+
+  let pieces=[];
+
+  for(let i=0;i<150;i++){
+    pieces.push({
+      x:Math.random()*c.width,
+      y:Math.random()*-c.height,
+      r:Math.random()*6+2,
+      d:Math.random()*150
+    });
+  }
+
+  let angle=0;
+
+  function draw(){
+    x.clearRect(0,0,c.width,c.height);
+
+    angle+=0.01;
+
+    for(let i=0;i<pieces.length;i++){
+      let p=pieces[i];
+      x.beginPath();
+      x.fillStyle=`hsl(${Math.random()*360},100%,60%)`;
+      x.arc(p.x,p.y,p.r,0,Math.PI*2);
+      x.fill();
+
+      p.y+=Math.cos(angle+p.d)+3+p.r/2;
+      p.x+=Math.sin(angle);
+
+      if(p.y>c.height){
+        p.y=-10;
+      }
+    }
+    
+    if (spinning) {
+      requestAnimationFrame(draw);
+    }
+  }
+
+  draw();
+
+  setTimeout(()=>{
+    x.clearRect(0,0,c.width,c.height);
+  },3500);
+}
+
+</script>
+
+</body>
+</html>
